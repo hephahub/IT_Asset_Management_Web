@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Asset } from '@/types/asset';
 import { apiClient } from '@/lib/api';
+import ConfirmDialog from '@/app/components/ConfirmDialog';
 
 export default function AssetDetailPage() {
   const params = useParams();
@@ -11,6 +12,7 @@ export default function AssetDetailPage() {
   const [asset, setAsset] = useState<Asset | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   useEffect(() => {
     if (params.id) {
@@ -31,15 +33,25 @@ export default function AssetDetailPage() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!asset || !confirm('Are you sure you want to delete this asset?')) return;
+  const handleDeleteClick = () => {
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!asset) return;
 
     try {
       await apiClient.deleteAsset(asset.id);
+      setIsDeleteDialogOpen(false);
       router.push('/assets');
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to delete asset');
+      setIsDeleteDialogOpen(false);
+      setError(err instanceof Error ? err.message : 'Failed to delete asset');
     }
+  };
+
+  const handleDeleteCancel = () => {
+    setIsDeleteDialogOpen(false);
   };
 
   if (loading) {
@@ -96,8 +108,9 @@ export default function AssetDetailPage() {
                 Edit
               </button>
               <button
-                onClick={handleDelete}
+                onClick={handleDeleteClick}
                 className="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700"
+                aria-label="Delete asset"
               >
                 Delete
               </button>
@@ -187,6 +200,17 @@ export default function AssetDetailPage() {
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={isDeleteDialogOpen}
+        title="Delete Asset"
+        message={`Are you sure you want to delete "${asset.name}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onConfirm={handleDeleteConfirm}
+        onCancel={handleDeleteCancel}
+        variant="danger"
+      />
     </div>
   );
 }
